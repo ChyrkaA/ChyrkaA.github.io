@@ -357,50 +357,56 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   (0,_services_POST_js__WEBPACK_IMPORTED_MODULE_5__["default"])();
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwntfkXeaZ8XAG1InvpXSWRJY6uJQXpEHIhlQwqXwk-ektIXSpQbjObqFWk8Q86HsXl/exec';
   const fetchProducts = async () => {
-    const response = await fetch('https://mixukkdrroecijgikage.supabase.co/rest/v1/database?order=id.asc', {
-      method: 'GET',
-      headers: {
-        apikey: 'sb_publishable_RusABZPiYJ_34ebRTOCzUw_ZnCMDzq0',
-        Authorization: `sb_publishable_RusABZPiYJ_34ebRTOCzUw_ZnCMDzq0`
-      }
-    });
-    const products = await response.json();
-    console.log(products);
-    renderBlog([...products].reverse());
+    try {
+      const response = await fetch(API_URL);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const products = await response.json();
+      console.log(products);
+
+      // нові записи зверху
+      renderBlog(products.sort((a, b) => b.id - a.id));
+    } catch (error) {
+      console.error('Не вдалося завантажити дані:', error);
+    }
   };
   const renderBlog = items => {
     const blog = document.querySelector('.bloglist');
     blog.innerHTML = items.map(item => {
-      const fullText = item.Text || '';
+      const fullText = item.text || '';
       const needsTrim = fullText.length > 500;
       const shortText = needsTrim ? fullText.slice(0, 500) + '...' : fullText;
+
+      // переноси рядків із комірки таблиці
+      const toHtml = text => text.replace(/\n/g, '<br>');
       return `
         <div class="diagnostics__blog">
-            <h3 class="diagnostics__header">${item.Title}</h3>
+            <h3 class="diagnostics__header">${item.title}</h3>
 
             <div class="diagnostics__content">
-                <div class="diagnostics__img_wrapper">
-                    <picture class="diagnostics__img">
-                        <source srcset="${item.Photolink}">
-                        <img src="${item.Photolink}" alt="${item.Title}">
-                    </picture>
-                </div>
+                ${item.image ? `
+                            <div class="diagnostics__img_wrapper">
+                                <picture class="diagnostics__img">
+                                    <img src="${item.image}" alt="${item.title}" loading="lazy">
+                                </picture>
+                            </div>
+                        ` : ''}
 
                 <div class="diagnostics__text_wrapper">
                     ${needsTrim ? `
                                 <p class="diagnostics__text_descr diagnostics__text_descr--short">
-                                    ${shortText}
+                                    ${toHtml(shortText)}
                                 </p>
                                 <p class="diagnostics__text_descr diagnostics__text_descr--full hidden">
-                                    ${fullText}
+                                    ${toHtml(fullText)}
                                 </p>
                                 <button type="button" class="diagnostics__read-more">
                                     читати далі
                                 </button>
                             ` : `
                                 <p class="diagnostics__text_descr">
-                                    ${fullText}
+                                    ${toHtml(fullText)}
                                 </p>
                             `}
                 </div>
